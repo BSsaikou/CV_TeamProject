@@ -18,6 +18,7 @@ https://app.notion.com/p/41b9e7d5dcd880dbbf8beb0c273160ed?source=copy_link
 | `train.py` | U-Net 및 DeepLabv3+ 공용 학습·검증·테스트 (`get_loaders()` 사용) |
 | `unet.py` | FLAIR 1채널용 2D U-Net 모델 |
 | `deeplabv3plus.py` | FLAIR 1채널용 DeepLabv3+ 모델 |
+| `compare.py` | 세 방법 정성 비교 그림(같은 슬라이스 나란히) + 처리 시간·파라미터 수 측정 |
 
 
 ## 설치
@@ -211,6 +212,38 @@ python train.py --model deeplabv3plus --test-only --tumor-only --data ./kaggle_3
 - 종양이 없는 슬라이스가 섞이면(실험 2) 고전 기법의 Dice가 가장 크게 떨어집니다. 밝기 임계값이 종양이 없는 슬라이스에서도 밝은 정상 조직을 검출하는 것으로 보입니다.
 - DeepLabV3+는 전체 슬라이스 학습에서 검증 Dice가 두 차례 0 근처로 급락했지만, 종양 슬라이스만 학습할 때는 급락 없이 수렴했습니다.
 - 실험 1은 '종양이 있다고 가정한' 분할 성능이므로, 실제 사용 상황(종양 유무를 모르는 경우)은 실험 2로 판단해야 합니다.
+
+### 처리 시간 · 파라미터 수
+
+| 방법 | 파라미터 수 | GPU (ms/이미지) | CPU (ms/이미지) |
+|---|---|---|---|
+| 고전 기법 | 학습 없음 | - | 1.4 ~ 1.8 |
+| U-Net | 7,762,465 | 3.9 | 36.6 |
+| DeepLabV3+ | 943,697 | 2.2 | 7.7 |
+
+- 측정 장비: RTX 4060 / 같은 PC의 CPU. 파일 읽기를 제외하고 모델 추론(고전 기법은 `segment()`)만 측정했습니다.
+- 딥러닝은 이미지 1장씩 넣어 준비 실행 10회 후 평균했고, CPU 시간은 테스트 이미지 50장 기준입니다.
+- 값은 `results_compare_exp1/summary.json`, `results_compare_exp2/summary.json`의 `timing_ms_per_image`입니다.
+
+### 정성 평가 그림
+
+```bash
+# 실험 2: 전체 슬라이스
+python compare.py --data ./kaggle_3m --unet results_unet_batchdice_lr1e-4/best.pt --deeplab results_deeplabv3plus/best.pt --out results_compare_exp2
+# 실험 1: 종양 슬라이스만
+python compare.py --data ./kaggle_3m --tumor-only --unet results_unet_tumor_only/best.pt --deeplab results_deeplabv3plus_tumor_only/best.pt --out results_compare_exp1
+```
+
+같은 테스트 슬라이스에 대해 `입력 | 정답 | 고전 기법 | U-Net | DeepLabV3+`를 한 줄로 저장합니다(초록=일치, 빨강=과검출, 파랑=미검출, 칸마다 슬라이스 Dice 표시). 사례는 슬라이스별 Dice로 자동 선택합니다(종양 100px 이상).
+
+| 파일 | 선택 기준 |
+|---|---|
+| `figures/success_*` | 세 방법 평균 Dice 상위 3장 |
+| `figures/failure_*` | 세 방법 평균 Dice 하위 3장 |
+| `figures/contrast_*` | U-Net Dice − 고전 기법 Dice 상위 3장 (앞의 두 유형과 겹치지 않게) |
+| `figures/empty_fp_*` | (실험 2만) 종양 없는 슬라이스에서 고전 기법 예측 픽셀이 가장 많은 3장 |
+
+`compare.py`가 다시 계산한 Global Dice/IoU는 `train.py`·`baseline_v2.py` 결과와 같습니다. 슬라이스별 Dice는 `per_slice.csv`에 저장됩니다.
 
 ## 딥러닝 공통 설정
 
