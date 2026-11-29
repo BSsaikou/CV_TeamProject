@@ -1,0 +1,69 @@
+{
+  "scope": "all slices",
+  "test_slices": 600,
+  "checkpoints": {
+    "unet": "results_unet_batchdice_lr1e-4\\best.pt",
+    "deeplabv3plus": "results_deeplabv3plus\\best.pt"
+  },
+  "classical_params": {
+    "threshold_method": "percentile",
+    "percentile": 90,
+    "kernel_size": 5,
+    "min_area": 50,
+    "erosion_kernel_size": 21
+  },
+  "results": {
+    "classical": {
+      "global_dice": 0.3301215875200734,
+      "global_iou": 0.19769199065805743
+    },
+    "unet": {
+      "global_dice": 0.7969725853248317,
+      "global_iou": 0.6624725052837004
+    },
+    "deeplabv3plus": {
+      "global_dice": 0.6994113507182171,
+      "global_iou": 0.5377652273871907
+    }
+  },
+  "timing_ms_per_image": {
+    "classical_cpu_ms": 1.4087633330685396,
+    "unet_gpu_ms": 3.863095833318463,
+    "unet_cpu_ms": 36.8573660007678,
+    "deeplabv3plus_gpu_ms": 2.215970000058102,
+    "deeplabv3plus_cpu_ms": 7.799086000304669
+  },
+  "timing_scope": "model forward / classical segment only, excludes file reading",
+  "parameters": {
+    "unet": 7762465,
+    "deeplabv3plus": 943697
+  },
+  "figures": {
+    "success": [
+      "TCGA_CS_6668_20011025_19",
+      "TCGA_CS_6667_20011105_13",
+      "TCGA_CS_6668_20011025_18"
+    ],
+    "failure": [
+      "TCGA_CS_6186_20000601_20",
+      "TCGA_DU_8162_19961029_11",
+      "TCGA_DU_8162_19961029_12"
+    ],
+    "contrast": [
+      "TCGA_HT_7475_19970918_26",
+      "TCGA_DU_5871_19941206_30",
+      "TCGA_HT_7475_19970918_27"
+    ],
+    "empty_fp": [
+      "TCGA_DU_5871_19941206_32",
+      "TCGA_DU_5853_19950823_34",
+      "TCGA_DU_5853_19950823_32"
+    ]
+  },
+  "environment": {
+    "device": "cuda",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "gpu": "NVIDIA GeForce RTX 4060",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel"
+  }
+}
