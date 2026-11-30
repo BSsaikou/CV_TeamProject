@@ -213,6 +213,39 @@ python train.py --model deeplabv3plus --test-only --tumor-only --data ./kaggle_3
 - DeepLabV3+는 전체 슬라이스 학습에서 검증 Dice가 두 차례 0 근처로 급락했지만, 종양 슬라이스만 학습할 때는 급락 없이 수렴했습니다.
 - 실험 1은 '종양이 있다고 가정한' 분할 성능이므로, 실제 사용 상황(종양 유무를 모르는 경우)은 실험 2로 판단해야 합니다.
 
+### 교차 평가 (학습 데이터 × 테스트 범위)
+
+위 표의 실험 1 → 2 변화는 딥러닝의 경우 학습 데이터와 테스트 범위가 함께 바뀐 결과입니다. 두 효과를 나누기 위해, 재학습 없이 기존 `best.pt`를 다른 테스트 범위에서 `--test-only`로 다시 평가했습니다. (Global Dice / IoU, 굵은 칸이 추가 평가)
+
+**U-Net**
+
+| 학습 데이터 \ 테스트 | 전체 600장 | 종양 있는 215장 |
+|---|---|---|
+| 전체 슬라이스 | 0.797 / 0.663 | **0.815 / 0.687** |
+| 종양 슬라이스만 | **0.779 / 0.637** | 0.867 / 0.765 |
+
+**DeepLabV3+**
+
+| 학습 데이터 \ 테스트 | 전체 600장 | 종양 있는 215장 |
+|---|---|---|
+| 전체 슬라이스 | 0.699 / 0.538 | **0.720 / 0.563** |
+| 종양 슬라이스만 | **0.715 / 0.556** | 0.777 / 0.636 |
+
+- **같은 215장에서 비교:** 종양 슬라이스만 학습한 모델이 더 높습니다(U-Net +0.052, DeepLabV3+ +0.057). 전체 슬라이스 학습은 약 2/3가 종양 없는 영상이라, 종양 슬라이스에서 예측이 더 보수적인 것으로 보입니다.
+- **같은 600장에서 비교:** 차이가 0.02 이내로 작고 방향도 모델마다 다릅니다(U-Net은 전체 학습이, DeepLabV3+는 종양 학습이 약간 높음). 시드 1회 실험이므로 우열을 판단하기 어렵습니다.
+- **종양 슬라이스만 학습한 모델을 전체 600장에 적용:** Dice가 U-Net −0.089, DeepLabV3+ −0.063 떨어집니다. 종양 없는 슬라이스에서 과검출이 생기지만, 같은 상황의 고전 기법(−0.176)보다 감소폭이 작습니다.
+
+```bash
+# 전체 슬라이스 모델 → 종양 215장
+python train.py --model unet --test-only --tumor-only --data ./kaggle_3m --checkpoint results_unet_batchdice_lr1e-4/best.pt
+python train.py --model deeplabv3plus --test-only --tumor-only --data ./kaggle_3m --checkpoint results_deeplabv3plus/best.pt
+# 종양 슬라이스 모델 → 전체 600장
+python train.py --model unet --test-only --data ./kaggle_3m --checkpoint results_unet_tumor_only/best.pt
+python train.py --model deeplabv3plus --test-only --data ./kaggle_3m --checkpoint results_deeplabv3plus_tumor_only/best.pt
+```
+
+결과는 각각 `results_unet_batchdice_lr1e-4/runs/run_xzqe0yxh/`, `results_deeplabv3plus/runs/run_7pd_iqa8/`, `results_unet_tumor_only/runs/run_1dh56i55/`, `results_deeplabv3plus_tumor_only/runs/run_c9t7ds4m/`에 있습니다.
+
 ### 처리 시간 · 파라미터 수
 
 | 방법 | 파라미터 수 | GPU (ms/이미지) | CPU (ms/이미지) |
